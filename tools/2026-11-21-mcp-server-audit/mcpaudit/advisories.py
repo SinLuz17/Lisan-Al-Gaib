@@ -1,5 +1,6 @@
 """advisory 快照：2026-11-21 手工整理，每条带来源；11-23 又补了四条 11-19
-到 11-20 披露的（其中两条进了 VulnCheck 的在野利用清单）。
+到 11-20 披露的（其中两条进了 VulnCheck 的在野利用清单）；11-30 补 11-25
+与 11-27 披露的两条（mcp-server-git 的 LFS 变体、Electerm 的 rebinding）。
 
 只收有公开来源的条目；新的披露往这儿加。范围声明用 affected spec，
 日期式与语义式版本混在一个生态里是常态（见 filesystem 那条）。
@@ -38,6 +39,22 @@ ADVISORIES: List[Dict[str, Any]] = [
         ],
     },
     {
+        "package": "mcp-server-git",
+        "ecosystem": "pypi",
+        "summary": "git_status on a repository whose .git carries attacker-set Git LFS "
+                   "configuration runs the configured program during LFS processing; the "
+                   "tool can report a clean tree without showing that it ran "
+                   "(GHSA-6663-fm5v-gqm5). A plain clone does not plant it (Git ignores "
+                   "these settings in a tracked .lfsconfig); the attacker needs the repo "
+                   "directory itself: vendored tree, unpacked archive, shared folder",
+        "affected": ["<2026.11.27"],
+        "fixed": "2026.11.27",
+        "note": "same package as the 2026.11.18 config entry above, different hole, different fix",
+        "refs": [
+            "https://alcybr.com/blog/mcp-server-git-flaw-allowed-code-execution-through-git-lfs",
+        ],
+    },
+    {
         "package": "@modelcontextprotocol/server-everything",
         "ecosystem": "npm",
         "summary": "security fixes in the reference demo server",
@@ -60,10 +77,14 @@ ADVISORIES: List[Dict[str, Any]] = [
     {
         "package": "mcp-server-fetch",
         "ecosystem": "pypi",
-        "summary": "SSRF guard gap (IPv6 range treated as public) and robots.txt bypass",
+        "summary": "SSRF guard gap (IPv6 site-local fec0::/10 treated as public, "
+                   "CVE-2026-134492) and robots.txt path-canonicalization bypass",
         "affected": ["<2026.11.11"],
         "fixed": "2026.11.11",
-        "refs": ["https://artofcode.in/blog/ai-citations-not-proof-edtech"],
+        "refs": [
+            "https://artofcode.in/blog/ai-citations-not-proof-edtech",
+            "https://avd.aliyun.com/detail?id=AVD-2026-134492",
+        ],
     },
     {
         "package": "domshell",
@@ -74,6 +95,18 @@ ADVISORIES: List[Dict[str, Any]] = [
         "fixed": "2.0.8",
         "refs": [
             "https://mindpattern.ai/s/2026-11-20-mcp-tools-guard-the-path-their-authors-pictured-and-leave-the-next-one-open",
+        ],
+    },
+    {
+        "package": "electerm",
+        "ecosystem": "npm",
+        "summary": "MCP server widget does not validate Host/Origin: a DNS-rebinding page "
+                   "reaches the unauthenticated local MCP tools and can run OS commands, "
+                   "including inside open SSH sessions (CVE-2026-136630, GHSA-44wm-wffw-6fq9)",
+        "affected": ["<5.9.0"],
+        "fixed": "5.9.0",
+        "refs": [
+            "https://eyeon.ai/f/4102",
         ],
     },
     {
