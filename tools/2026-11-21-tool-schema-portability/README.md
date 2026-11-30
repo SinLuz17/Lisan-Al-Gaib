@@ -224,6 +224,7 @@ tests/
 ## 7. 局限与取舍
 
 - **规则是快照，不是真理。** 四家的能力都在变，`profiles.py` 里每条规则都挂了来源链接；读错了算我的。`unverified` 那一档就是"请自己发一次请求"的清单，工具替不了这一步。
+- **Anthropic 的规则 11 月收紧过一次。** strict 工具与 output format 上线后，数值边界（minimum/maximum/multipleOf）和字符串长度关键字按文档是整体拒绝，recursive 与外部 `$ref` 不支持，本地 `$ref` 可用；预算按请求共享：20 个 strict 工具、24 个可选参数、16 个 union 参数。anthropic 档案已按此把这几个关键字从 unverified 挪进 rejects——代价是普通（非 strict）`input_schema` 上它们的真实行为没有逐项实测，注记里写明，不假装测过。参考：<https://recatools.com/news/strict-tool-schema-keywords-by-provider>、<https://9io.ai/blog/structured-outputs-llm-apis>
 - **不做真实请求。** 没有 provider key 也能跑，这是有意的：CI 里不该需要密钥才能检查 schema。
 - **内联会放大体积。** `$ref` 展开后属性数和嵌套层数都会涨，Azure 的 100 属性 / 5 层限制可能因此被触发。工具会报 blocker，但不会替你拆工具——拆工具是设计决定，不是格式化。
 - **只处理本地 `$ref`。** 外部引用和内联都表达不了的东西直接判 blocker，不猜。
@@ -242,3 +243,5 @@ tests/
 - 网关在转发前改写 schema 的实际做法（内联 `$ref`、`oneOf`→`anyOf`、丢弃无对应关键字、日志在 debug 级）：<https://ragmux.com/learn/gemini-gateway>
 - 跨 provider 工具定义的现实差异（嵌套参数、字段被静默丢弃）：<https://wpnews.pro/news/mcp-s-simplicity-is-its-fatal-flaw>
 - 同一份 schema 在不同供应商间行为不同、错误不出现的现象：<https://cloud.tencent.com.cn/developer/article/2760753>
+- Anthropic strict 工具与结构化输出上线后的关键字规则与限额（拒绝数值边界/字符串长度/递归，预算 20 strict 工具、24 可选参数、16 union 参数）：<https://recatools.com/news/strict-tool-schema-keywords-by-provider>
+- 结构化输出在各家 API 的执行情况对照（Claude 拒绝列表与预算，2026-11 读档）：<https://9io.ai/blog/structured-outputs-llm-apis>
