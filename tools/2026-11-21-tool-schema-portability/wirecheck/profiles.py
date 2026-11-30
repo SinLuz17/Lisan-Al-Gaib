@@ -159,21 +159,41 @@ PROFILES = {
         accepts_additional_properties=True,
         accepts_ref=True,
         string_enums_only=False,
-        rejects=frozenset(),
+        rejects=frozenset(
+            {
+                "minimum",
+                "maximum",
+                "multipleOf",
+                "minLength",
+                "maxLength",
+            }
+        ),
         silent=frozenset(),
-        unverified=CONSTRAINT_KEYWORDS
-        | {"patternProperties", "propertyNames", "dependentRequired"},
+        unverified=frozenset({"patternProperties", "propertyNames", "dependentRequired"}),
         max_props=None,
         max_depth=None,
         max_union=16,
         notes=(
-            "文档只承诺一个 JSON Schema 子集；有实测说范围/长度类关键字会被拒，未逐条复核，故列为 unverified",
-            "union 分支上限 16；不支持递归 schema",
+            "strict 工具（strict: true）与 output format 上，数值边界和字符串长度关键字按文档是"
+            "整体拒绝，recursive 与外部 $ref 不支持，本地 $ref 可用；非 strict 的普通 "
+            "input_schema 上这几个关键字未逐项实测，拒绝行为以 strict 场景为准",
+            "strict 工具要求每个 object additionalProperties: false（可选字段不必进 required）；"
+            "预算按请求共享：20 个 strict 工具、24 个可选参数、16 个 union 参数；"
+            "数组 minItems 只收 0 或 1，maxItems 起 unverified",
         ),
         sources=(
             (
                 "Constraint grid: Claude rejects range and length keywords",
                 "https://www.toolbit.ai/blog/llm-structured-output-json-schema",
+            ),
+            (
+                "Anthropic structured outputs: strict tool rejects numeric bounds / "
+                "string length / recursion; budget 20 strict tools, 24 optional, 16 union",
+                "https://recatools.com/news/strict-tool-schema-keywords-by-provider",
+            ),
+            (
+                "Structured outputs enforcement compared, Claude 拒绝列表与限额（2026-11 读档）",
+                "https://9io.ai/blog/structured-outputs-llm-apis",
             ),
         ),
     ),
