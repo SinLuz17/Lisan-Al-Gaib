@@ -171,6 +171,7 @@ tests/
 ## 7. 局限与取舍
 
 - **快照会过时，这是这个工具的宿命。** advisory 列表是 2026-11-21 的手工快照，11-23 又补了四条 11-19 到 11-20 披露的，每条带来源；新的 advisory 要人往里加。补的那批里两条已经在野被利用（MCP Python SDK 的会话按 id 裸路由、MCPHub 非管理员能注册任意命令），`mcp` 这个 PyPI 包要一口气升过 1.30.0 才把两个洞都关上——只看到第一条披露就升到 1.27.2 的话，OAuth 那条还开着。`unverified` 这个思路在 schema 检查那套里用过一次，这里反过来：不做"未定档"，只收有来源的条目——安全披露是离散事件，没有"文档没说"这一档。
+- **11 月底又补了两条。** mcp-server-git 修了一个新形状：仓库 `.git` 里被放进攻击者设的 Git LFS 配置后，`git_status` 处理 LFS 文件时会执行配置的命令，而且工具还能报告一棵干净的树（GHSA-6663-fm5v-gqm5，2026.11.27 修）。普通 clone 种不进去——Git 会忽略被跟踪的 `.lfsconfig`——得给它目录本身：vendored tree、解包的压缩包、共享目录。Electerm 的 MCP widget 则是 Host/Origin 校验被 DNS rebinding 绕过，本机未认证的工具能执行 OS 命令，SSH 会话里开着的不放过（CVE-2026-136630，5.9.0 修）：jupyter、todoist、electerm，rebinding 这一类已经三例了，transport 形状那条检查的价值在往上走而不是往下。参考：<https://alcybr.com/blog/mcp-server-git-flaw-allowed-code-execution-through-git-lfs>、<https://eyeon.ai/f/4102>
 - **配置里通常没有工具清单。** 大多数客户端配置只到 server 为止，工具定义是运行时拉取的。所以标注检查只有在配置或 `--tools` 文件里真给了工具时才生效，没有就跳过并写明——不猜。
 - **`npx -y` 不钉版本报的是"不可审计"，不是"有洞"。** 这两个是不同的事；混在一起会把提醒变成噪音。
 - **env 检查只看变量名。** 名字里有 `TOKEN` / `KEY` / `SECRET` / `PASSWORD` / `CREDENTIALS` 的列出来，值一律不碰、不进 `--json`。想确认值有没有泄漏不是静态检查的活儿。
@@ -185,3 +186,6 @@ advisory 快照与论述基于以下公开材料；代码为独立实现：
 - servers 仓库 v2.4.0 修复清单（git / filesystem / fetch，含 filesystem npm 版本序陷阱）：<https://artofcode.in/blog/ai-citations-not-proof-edtech>
 - TypeScript SDK 1.32.0 的三个 CVE（task store 越权、校验 DoS、重定向头泄漏）：<https://psirt.com/de/advisory/CLSA-2026-1794695478>
 - 同批次的修复版本汇总报道：<https://undercodenews.com/mcp-servers-release-eight-security-fixes-after-git-configuration-flaw-exposes-ai-agents-to-code-execution-video>
+- mcp-server-git 的 Git LFS 变体（GHSA-6663-fm5v-gqm5，2026.11.27 修）：<https://alcybr.com/blog/mcp-server-git-flaw-allowed-code-execution-through-git-lfs>
+- Electerm MCP widget 的 DNS rebinding 绕过（CVE-2026-136630，5.9.0 修）：<https://eyeon.ai/f/4102>
+- mcp-server-fetch 的 fec0::/10 SSRF 判类细节（CVE-2026-134492）：<https://avd.aliyun.com/detail?id=AVD-2026-134492>
