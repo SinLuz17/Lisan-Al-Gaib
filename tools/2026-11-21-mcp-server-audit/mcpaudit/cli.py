@@ -6,8 +6,8 @@ import json
 import sys
 from typing import List
 
-from .advisories import ADVISORIES
-from .audit import Finding, scan_config
+from .advisories import ALL_ENTRIES
+from .audit import scan_config
 
 
 def _print_report(results, out) -> int:
@@ -44,7 +44,7 @@ def main(argv: List[str] = None) -> int:
     args = ap.parse_args(argv)
 
     if args.cmd == "advisories":
-        for adv in ADVISORIES:
+        for adv in ALL_ENTRIES:
             print("%s (%s)  affected %s  fixed %s" % (
                 adv["package"], adv["ecosystem"],
                 ",".join(adv["affected"]), adv["fixed"]))

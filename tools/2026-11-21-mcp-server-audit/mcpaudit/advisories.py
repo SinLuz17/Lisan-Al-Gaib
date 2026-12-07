@@ -1,9 +1,7 @@
-"""advisory 快照：2026-11-21 手工整理，每条带来源；11-23 又补了四条 11-19
-到 11-20 披露的（其中两条进了 VulnCheck 的在野利用清单）；11-30 补 11-25
-与 11-27 披露的两条（mcp-server-git 的 LFS 变体、Electerm 的 rebinding）。
+"""advisory 快照：2026-11-21 手工整理，每条带来源；11-23 补四条 11-19 到 11-20 披露的；11-30 补 11-25 与 11-27 披露的两条；12-05 的 v2.7.0 又一口气修了 32 条。
 
-只收有公开来源的条目；新的披露往这儿加。范围声明用 affected spec，
-日期式与语义式版本混在一个生态里是常态（见 filesystem 那条）。
+单条披露仍按原来的范围匹配。发布批次单独记成 release floor：一个包低于该批次的修复版本就报一条合并发现，
+不然一次 20 条 git advisory 会把配置扫描的报告刷成一堵墙。两种历法混在一个生态里是常态，范围照旧逐条声明。
 """
 from __future__ import annotations
 
@@ -222,17 +220,86 @@ ADVISORIES: List[Dict[str, Any]] = [
     },
 ]
 
+RELEASE_URL = "https://github.com/modelcontextprotocol/servers/releases/tag/v2.7.0"
+
+RELEASE_BUNDLES: List[Dict[str, Any]] = [
+    {
+        "package": "mcp-server-git",
+        "ecosystem": "pypi",
+        "summary": "v2.7.0 release floor: 20 advisories (5 critical, 10 high, 2 medium, 3 low) — "
+                   "repo-controlled gpg.program, submodule filter drivers, symlinked repo roots "
+                   "and hard-linked reflogs escaping confinement",
+        "affected": ["<2026.12.5"],
+        "fixed": "2026.12.5",
+        "note": "one release-floor finding instead of twenty lines; older single advisories still match their own ranges",
+        "refs": [
+            RELEASE_URL,
+            "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-3r4g-w7c3-fqrx",
+            "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-jc92-w368-24f3",
+        ],
+    },
+    {
+        "package": "@modelcontextprotocol/server-filesystem",
+        "ecosystem": "npm",
+        "summary": "v2.7.0 release floor: 5 advisories (1 high, 3 medium, 1 low), including "
+                   "read-only-dir bypass on case-insensitive mounts and NFC-twin symlink races",
+        "affected": ["<2.4.2", ">=2025.1.1"],
+        "fixed": "2.4.2",
+        "note": "date-style releases and 2.x are different calendars; both ranges are declared explicitly",
+        "refs": [
+            RELEASE_URL,
+            "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-74fx-4rhc-wgcp",
+        ],
+    },
+    {
+        "package": "@modelcontextprotocol/server-everything",
+        "ecosystem": "npm",
+        "summary": "v2.7.0 release floor: one gzip-resource memory DoS advisory",
+        "affected": ["<2.4.1", ">=2025.1.1"],
+        "fixed": "2.4.1",
+        "refs": [
+            RELEASE_URL,
+            "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-669j-gr7x-36h5",
+        ],
+    },
+    {
+        "package": "@modelcontextprotocol/server-memory",
+        "ecosystem": "npm",
+        "summary": "v2.7.0 release floor: 2 advisories (1 medium, 1 low) around symlinked memory files",
+        "affected": ["<2.2.3"],
+        "fixed": "2.2.3",
+        "refs": [
+            RELEASE_URL,
+            "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-72p8-6x4x-6673",
+        ],
+    },
+    {
+        "package": "mcp-server-fetch",
+        "ecosystem": "pypi",
+        "summary": "v2.7.0 release floor: 4 advisories (2 medium, 2 low) covering OOM, "
+                   "quadratic robots.txt parsing and charset hangs",
+        "affected": ["<2026.12.5"],
+        "fixed": "2026.12.5",
+        "refs": [
+            RELEASE_URL,
+            "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-3xw7-4r9f-3qf8",
+        ],
+    },
+]
+
+ALL_ENTRIES: List[Dict[str, Any]] = ADVISORIES + RELEASE_BUNDLES
+
 
 def match(package: str, ecosystem: str, version: Optional[str]) -> List[Dict[str, Any]]:
-    """返回命中的 advisory 条目（原文 dict，另附命中原因）。
+    """返回命中的条目（原文 dict，另附命中原因）。
 
     version 为 None（没钉版本）时返回空列表——"没钉"与"踩雷"是两件事，
-    调用方应单独报 unpinned，这里不掺和。
+    调用方应单独报 unpinned，这里不掺和。单条披露与发布批次都在 ALL_ENTRIES 里。
     """
     hits: List[Dict[str, Any]] = []
     if version is None:
         return hits
-    for adv in ADVISORIES:
+    for adv in ALL_ENTRIES:
         if adv["package"] != package or adv["ecosystem"] != ecosystem:
             continue
         for spec in adv["affected"]:
