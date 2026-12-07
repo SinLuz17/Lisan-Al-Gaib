@@ -100,7 +100,7 @@ python -m unittest discover -s tests -v
 ### 4.2 当库用
 
 ```python
-from mcpaudit import load_config, audit_server, all_advisories
+from mcpaudit import load_config, audit_server
 
 servers = load_config(open("examples/desktop.json"))
 for name, server in servers.items():
