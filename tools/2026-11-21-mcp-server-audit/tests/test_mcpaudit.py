@@ -8,7 +8,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from mcpaudit import audit_server, load_config  # noqa: E402
-from mcpaudit.advisories import match  # noqa: E402
+from mcpaudit.advisories import ALL_ENTRIES, match  # noqa: E402
 from mcpaudit.extract import probe_server, sensitive_env_keys  # noqa: E402
 from mcpaudit.labels import check as check_labels  # noqa: E402
 from mcpaudit.versions import affected, compare  # noqa: E402
@@ -23,7 +23,7 @@ class Versions(unittest.TestCase):
         self.assertEqual(compare("2.3.0", "2.3.0"), 0)
         self.assertLess(compare("2.0.5", "2.0.8"), 0)
         self.assertGreater(compare("1.32.0", "1.31.9"), 0)
-        self.assertEqual(compare("0.55.0", "0.55"), 0)  # 少一段按 0 补齐，0.55 == 0.55.0
+        self.assertEqual(compare("0.55.0", "0.55"), 0)
 
     def test_date_versions(self):
         self.assertLess(compare("2026.5.0", "2026.11.18"), 0)
@@ -31,7 +31,6 @@ class Versions(unittest.TestCase):
         self.assertEqual(compare("2026.11.18", "2026.11.18"), 0)
 
     def test_cross_calendar_is_none(self):
-        # 日期式和语义式不硬比
         self.assertIsNone(compare("2025.7.15", "2.3.0"))
         self.assertIsNone(compare("2.3.0", "2025.7.15"))
 
@@ -51,7 +50,7 @@ class Versions(unittest.TestCase):
         self.assertTrue(affected("10.3.2", "<=10.3.2"))
         self.assertFalse(affected("10.3.3", "<=10.3.2"))
         self.assertIsNone(affected(None, "<1.0.0"))
-        self.assertIsNone(affected("2026.1.1", "<2.4.0"))  # 跨历法
+        self.assertIsNone(affected("2026.1.1", "<2.4.0"))
 
 
 class Extract(unittest.TestCase):
@@ -110,21 +109,38 @@ class Extract(unittest.TestCase):
 class Advisories(unittest.TestCase):
     def test_filesystem_date_version_hit(self):
         hits = match("@modelcontextprotocol/server-filesystem", "npm", "2025.7.15")
-        self.assertEqual(len(hits), 1)
-        self.assertEqual(hits[0]["matched_spec"], ">=2025.1.1")
+        self.assertEqual(len(hits), 2)
+        specs = {h["matched_spec"] for h in hits}
+        self.assertIn(">=2025.1.1", specs)
 
-    def test_filesystem_23_clean(self):
-        self.assertEqual(match("@modelcontextprotocol/server-filesystem", "npm", "2.3.0"), [])
-        self.assertEqual(match("@modelcontextprotocol/server-filesystem", "npm", "2.4.0"), [])
+    def test_filesystem_23_has_release_floor_hit(self):
+        hits = match("@modelcontextprotocol/server-filesystem", "npm", "2.3.0")
+        self.assertEqual(len(hits), 1)
+        self.assertIn("v2.7.0", hits[0]["summary"])
+        hits = match("@modelcontextprotocol/server-filesystem", "npm", "2.4.0")
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(match("@modelcontextprotocol/server-filesystem", "npm", "2.4.2"), [])
 
     def test_filesystem_205_hit(self):
         hits = match("@modelcontextprotocol/server-filesystem", "npm", "2.0.5")
-        self.assertEqual(len(hits), 1)
-        self.assertEqual(hits[0]["matched_spec"], "<2.3.0")
+        self.assertEqual(len(hits), 2)
 
     def test_git_hit_and_clean(self):
-        self.assertEqual(len(match("mcp-server-git", "pypi", "2026.5.0")), 1)
-        self.assertEqual(match("mcp-server-git", "pypi", "2026.11.18"), [])
+        hits = match("mcp-server-git", "pypi", "2026.5.0")
+        self.assertEqual(len(hits), 3)
+        self.assertEqual(match("mcp-server-git", "pypi", "2026.12.5"), [])
+
+    def test_release_bundle_collapses_git_batch(self):
+        old = match("mcp-server-git", "pypi", "2026.11.27")
+        self.assertEqual(len(old), 1)
+        self.assertIn("20 advisories", old[0]["summary"])
+        self.assertIn("v2.7.0", old[0]["summary"])
+
+    def test_new_fetch_and_memory_floors(self):
+        self.assertEqual(len(match("mcp-server-fetch", "pypi", "2026.11.11")), 1)
+        self.assertEqual(match("mcp-server-fetch", "pypi", "2026.12.5"), [])
+        self.assertEqual(len(match("@modelcontextprotocol/server-memory", "npm", "2.2.2")), 1)
+        self.assertEqual(match("@modelcontextprotocol/server-memory", "npm", "2.2.3"), [])
 
     def test_unpinned_never_matches(self):
         self.assertEqual(match("mcp-server-git", "pypi", None), [])
@@ -135,18 +151,15 @@ class Advisories(unittest.TestCase):
         self.assertIn("readOnlyHint", hits[0]["summary"])
 
     def test_refs_present(self):
-        for adv in __import__("mcpaudit.advisories", fromlist=["ADVISORIES"]).ADVISORIES:
+        for adv in ALL_ENTRIES:
             self.assertTrue(adv["refs"], adv["package"])
 
     def test_mcp_pypi_two_advisories(self):
-        # 1.26.0 同时踩两条：会话劫持和 OAuth 客户端
         hits = match("mcp", "pypi", "1.26.0")
         self.assertEqual(len(hits), 2)
-        # 1.27.2 只关了会话那扇门，OAuth 那条还会命中
         hits = match("mcp", "pypi", "1.27.2")
         self.assertEqual(len(hits), 1)
         self.assertIn("CVE-2026-115563", hits[0]["summary"])
-        # 两条都关完
         self.assertEqual(match("mcp", "pypi", "1.30.0"), [])
         self.assertEqual(match("mcp", "pypi", "2.2.0"), [])
 
@@ -184,7 +197,6 @@ class Labels(unittest.TestCase):
     def test_readonly_query_not_flagged(self):
         tools = [{"name": "run_query", "annotations": {"readOnlyHint": True},
                   "inputSchema": {"type": "object", "properties": {"sql": {"type": "string"}}}}]
-        # run_query 名字里没有 run? 有 run。单独信号词不改退出码，但仍会列出。
         out = check_labels(tools)
         self.assertEqual(len(out), 1)
         self.assertIn("run", out[0][1])
@@ -197,9 +209,7 @@ class Labels(unittest.TestCase):
     def test_destructive_only_appended_when_signals(self):
         clean = [{"name": "list_files", "annotations": {"readOnlyHint": True},
                   "inputSchema": {"type": "object", "properties": {}}}]
-        # server 里有 destructive 工具，但这个工具没信号 → 不列
         self.assertEqual(check_labels(clean + [self.DESTROY]), [])
-        # 有信号 → 追加矛盾理由
         out = check_labels([self.EVAL] + [self.DESTROY])
         self.assertIn("destructiveHint", out[0][1])
 
@@ -223,12 +233,12 @@ class Audit(unittest.TestCase):
     def test_advisory_finding(self):
         findings = audit_server("git", {"command": "uvx", "args": ["mcp-server-git==2026.5.0"]})
         adv = [f for f in findings if f.kind == "advisory" and f.severity == "high"]
-        self.assertEqual(len(adv), 1)
-        self.assertTrue(adv[0].refs)
-        self.assertIn("2026.11.18", adv[0].detail)
+        self.assertEqual(len(adv), 3)
+        self.assertTrue(all(f.refs for f in adv))
+        self.assertTrue(any("v2.7.0" in f.detail for f in adv))
 
     def test_clean_advisory(self):
-        findings = audit_server("git", {"command": "uvx", "args": ["mcp-server-git==2026.11.18"]})
+        findings = audit_server("git", {"command": "uvx", "args": ["mcp-server-git==2026.12.5"]})
         adv = [f for f in findings if f.kind == "advisory"]
         self.assertEqual(adv[0].severity, "clean")
 
@@ -270,7 +280,7 @@ class Audit(unittest.TestCase):
 
 class Cli(unittest.TestCase):
     def test_scan_exit_codes(self):
-        self.assertEqual(main(["scan", EXAMPLE]), 1)  # 示例里埋了 high 发现
+        self.assertEqual(main(["scan", EXAMPLE]), 1)
 
     def test_scan_json(self):
         import io
@@ -283,12 +293,11 @@ class Cli(unittest.TestCase):
         servers = data[EXAMPLE]
         self.assertIn("git", servers)
         self.assertIn("shell", servers)
-        # 值不进 json
         self.assertNotIn("super-secret-value", buf.getvalue())
 
     def test_usage_error(self):
         self.assertEqual(main(["scan", "/nonexistent/x.json"]), 2)
-        self.assertEqual(main(["scan", "/dev/null"]), 2)  # 不是认识的形状
+        self.assertEqual(main(["scan", "/dev/null"]), 2)
 
     def test_advisories_cmd(self):
         import io, contextlib
