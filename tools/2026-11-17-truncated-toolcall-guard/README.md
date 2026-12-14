@@ -64,7 +64,7 @@ python -m toolcall_guard audit examples/traces.jsonl --side-effects examples/sid
 | 参数 schema 校验 | `agentic-gate` 一类（Zod/Pydantic 前置校验） | 拦住形状不合法的调用，把错误回灌 | 只看形状。被截断但合法的参数会**通过**；全可选参数的工具在默认值下也可能通过 |
 | JSON 修复库 | `json_repair` | 把非法 JSON 补成合法 | 在"值会变成动作"的场景下，修复等于**发明数据**；把唯一的失败证据擦掉 |
 | 可观测性/追踪 | 各类 trace 平台 | 事后看得到调用与参数 | 看到的是"成功"，没有 stop reason → 看不见 1.2 中的第三类 |
-| 框架内 opt-in 守卫 | AgentScope `#3880` | 保留 provider 原始 finish reason，开关打开后拒绝"长度上限 + 参数严格解析失败"的调用 | 默认关闭；仍以"解析失败"为条件，Anthropic / Gemini / Responses 上截断但参数合法的调用会通过；同轮其余调用照常执行 |
+| 框架内 opt-in 守卫 | AgentScope `#3880` → `#3195` | 保留 provider 原始 finish reason，开关打开后拒绝"长度上限 + 参数严格解析失败"的调用 | 默认关闭；仍以"解析失败"为条件，Anthropic / Gemini / Responses 上截断但参数合法的调用会通过；同轮其余调用照常执行 |
 
 缺的那一块很清楚：**一个与框架无关、既能装在执行路径上、又能回扫历史 trace 的最小层**；它判断的依据不是参数长什么样，而是这一轮到底有没有结束。
 
@@ -72,7 +72,9 @@ python -m toolcall_guard audit examples/traces.jsonl --side-effects examples/sid
 
 这类问题没有随着前面两处修复消失。2026-11-09，Swarms 仓库自己报了一例（#3339）：handoff 的 tool call 被 `max_tokens` 截断后，`_arguments()` 里一句裸 `json.loads`，抛出一个光秃秃的 `JSONDecodeError`，调用方看到的是"JSON 解析失败"，既不知道原因也没法自愈；修复 PR #3344 到 2026-11-21 仍未合并。这个变体值得单独看一眼——它没有把截断当成功（比 Langroid 那例好），但它把"这一轮没写完"回报成了"参数写错了"，模型据此只会把同样的内容再发一次。
 
-顺带一提，AgentScope 的 #3880 到 2026-11-18 还挂在 awaiting-review，未合并。所以"上游已经修好"这个前提，目前只对 Langroid 与 Heym 成立。
+顺带一提，AgentScope 那边又变了。#3880 到 2026-12-09 被直接关掉，没合并——bot 说 #3194 已经有 #3195 在跟。我去看 #3195：还开着（挂着 stale-pr / awaiting-review），但比 #3880 多了一段实测——把 max_tokens 压到 64、开关打开，第一轮确实没执行工具，ReAct 第二轮照常跑。这是好事，可触发条件还是那三条：长度上限、末块是 tool call、严格 `json.loads` 失败。所以"上游已经修好"这个前提，目前仍然只对 Langroid 与 Heym 成立。
+
+我顺手把它新增的一个 stop 值抄进了自己的 `stop.py`——Anthropic 除了 `max_tokens`，还会用 `model_context_window_exceeded` 报上下文超限，两者对工具调用的含义一样（这一轮没写完）。这类值最容易漏，框架自己补一个我这边就跟一个，零依赖的小库的好处就在这儿。参看：<https://github.com/agentscope-ai/agentscope/pull/3195>、<https://github.com/agentscope-ai/agentscope/issues/3194>。
 
 ---
 
@@ -239,7 +241,7 @@ examples/
   side-effects.json
   payload-gemini-malformed.json
 tests/
-  test_guard.py   # 38 个用例：归一化、截断扫描、原子性、预算、脱敏、审计计数
+  test_guard.py   # 39 个用例：归一化、截断扫描、原子性、预算、脱敏、审计计数
 ```
 
 ---
@@ -269,7 +271,7 @@ tests/
 - 形状校验类方案的定位（作为对照）：<https://kblip.com/releases/i-built-a-small-validation-layer-that-stops-LLM-agents-from-RbFVf8M>
 - 单框架内正确处理 `max_tokens` 的参考实现（作为对照）：<https://github.com/hannnnnnnny/GuardRun/blob/main/docs/architecture.md>
 - `json_repair`：<https://github.com/mangiucugna/json_repair>
-- AgentScope 的同类修复 PR（opt-in、以解析失败为条件）：<https://github.com/agentscope-ai/agentscope/pull/3880>
+- AgentScope 的同类修复 PR（opt-in、以解析失败为条件；#3880 已关未合并，现由 #3195 接手）：<https://github.com/agentscope-ai/agentscope/pull/3195>、<https://github.com/agentscope-ai/agentscope/issues/3194>
 - Swarms #3339（第三例：截断后 `json.loads` 抛裸 `JSONDecodeError`）与修复 PR #3344：<https://github.com/kyegomez/swarms/issues/3339>、<https://github.com/kyegomez/swarms/pull/3344>
 - Heym #904（修复后的拒绝文案指了一个用户改不了的字段）：<https://github.com/heymrun/heym/issues/904>
 - Go agent harness `uncut` 把 length 当错误处理：<https://www.bytesizego.com/blog/how-uncut-handles-truncated-llm-output-and-crash-safe-sessio>
