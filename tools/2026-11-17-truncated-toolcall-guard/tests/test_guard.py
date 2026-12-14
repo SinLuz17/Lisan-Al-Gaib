@@ -41,6 +41,13 @@ class TestStopClassification(unittest.TestCase):
         self.assertIs(classify({"stop_reason": "tool_use"}).kind, StopKind.COMPLETE)
         self.assertIs(classify({"stop_reason": "pause_turn"}).kind, StopKind.PAUSED)
 
+    def test_anthropic_context_window_exceeded(self):
+        # Anthropic reports a context-window cap as a distinct stop reason; it
+        # still means a length limit, so a half-written call must not run.
+        v = classify({"stop_reason": "model_context_window_exceeded"})
+        self.assertIs(v.kind, StopKind.TRUNCATED)
+        self.assertFalse(v.executable)
+
     def test_responses_incomplete_max_output_tokens(self):
         payload = {
             "object": "response",
