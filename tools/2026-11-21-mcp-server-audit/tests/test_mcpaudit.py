@@ -173,6 +173,24 @@ class Advisories(unittest.TestCase):
         self.assertEqual(len(hits), 1)
         self.assertEqual(match("@connorbritain/mssql-mcp-core", "npm", "0.6.0"), [])
 
+    def test_december_aws_advisories(self):
+        hits = match("awslabs.aws-healthomics-mcp-server", "pypi", "0.0.9")
+        self.assertEqual(len(hits), 1)
+        self.assertIn("CVE-2026-142134", hits[0]["summary"])
+        self.assertEqual(match("awslabs.aws-healthomics-mcp-server", "pypi", "0.1.10"), [])
+
+        hits = match("@aws/lsp-codewhisperer", "npm", "0.0.126")
+        self.assertEqual(len(hits), 1)
+        self.assertIn("CVE-2026-137931", hits[0]["summary"])
+        self.assertEqual(match("@aws/lsp-codewhisperer", "npm", "0.0.127"), [])
+
+    def test_auth_fetch_floor_is_304_not_303(self):
+        hits = match("auth-fetch-mcp", "npm", "3.0.3")
+        self.assertEqual(len(hits), 1)
+        self.assertIn("CVE-2026-77625", hits[0]["summary"])
+        self.assertIn("3.0.4", hits[0]["note"])
+        self.assertEqual(match("auth-fetch-mcp", "npm", "3.0.4"), [])
+
 
 class Labels(unittest.TestCase):
     EVAL = {
