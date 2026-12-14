@@ -122,6 +122,10 @@ _ANTHROPIC_STOP = {
     "TOOL_USE": (StopKind.COMPLETE, "model requested tool use"),
     "STOP_SEQUENCE": (StopKind.COMPLETE, "hit a stop sequence"),
     "MAX_TOKENS": (StopKind.TRUNCATED, "output token limit reached"),
+    # Anthropic also reports a context-window cap this way. Same conclusion for
+    # a tool call: the turn ended on a length limit, so its arguments are not
+    # evidence of intent. Seen in AgentScope PR #3195, 2026-12.
+    "MODEL_CONTEXT_WINDOW_EXCEEDED": (StopKind.TRUNCATED, "context window limit reached"),
     "REFUSAL": (StopKind.FILTERED, "model refused"),
     "PAUSE_TURN": (StopKind.PAUSED, "turn paused and must be resumed"),
 }
