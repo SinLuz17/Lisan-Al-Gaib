@@ -96,6 +96,15 @@ _OPENAI_SOURCES = (
     ),
 )
 
+# Responses 的静默降级只对 OpenAI 这个 target 成立，别混进 azure 共用的那份。
+_OPENAI_RESPONSES_SOURCE = (
+    (
+        "Dec 2026 baseline: Responses silently falls back to non-strict and returns "
+        "strict:false when an omitted-strict schema cannot be normalized",
+        "https://gaos6e.github.io/AI-Agent-Engineer/zh-CN/Tool-Calling/01-%E5%B7%A5%E5%85%B7%E5%A5%91%E7%BA%A6%E4%B8%8ESchema%E8%AE%BE%E8%AE%A1",
+    ),
+)
+
 _GEMINI_SOURCES = (
     (
         "Function declaration schema is an OpenAPI subset; $ref/$defs/"
@@ -130,8 +139,10 @@ PROFILES = {
         notes=(
             "strict 模式要求每个 object 都写 additionalProperties: false，且所有字段进 required",
             "递归 $ref 支持；非字符串 enum 支持",
+            "Responses 上省略 strict 时服务端先尝试规范化，不兼容就静默回退 non-strict 并回 strict:false"
+            "——所以必须显式写 strict:true，光把 schema 写对还不够；response 里要回读 strict 字段确认",
         ),
-        sources=_OPENAI_SOURCES,
+        sources=_OPENAI_SOURCES + _OPENAI_RESPONSES_SOURCE,
     ),
     "azure": Profile(
         key="azure",
