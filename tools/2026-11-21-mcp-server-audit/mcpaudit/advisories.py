@@ -218,6 +218,54 @@ ADVISORIES: List[Dict[str, Any]] = [
             "https://theagentictimes.org/vulnerabilities/sql-injection-flaw-hits-mssql-mcp-core-database-agent-tools",
         ],
     },
+    {
+        "package": "awslabs.aws-healthomics-mcp-server",
+        "ecosystem": "pypi",
+        "summary": "the workflow-linting tool loads a Python file from the package being "
+                   "linted as its linter, so a crafted workflow package runs arbitrary code "
+                   "as the MCP server user (CVE-2026-142134); a one-click RCE primitive for "
+                   "any agent that lints an untrusted workflow",
+        "affected": [">=0.0.9,<0.1.10"],
+        "fixed": "0.1.10",
+        "note": "wheel 0.1.10 published 12-01, a day before the AWS bulletin; interim "
+                "mitigations PYTHONSAFEPATH=1, lint only trusted packages, or disable the "
+                "lint tools per-tool where the client supports it",
+        "refs": [
+            "https://eyeon.ai/zh/f/4314",
+        ],
+    },
+    {
+        "package": "@aws/lsp-codewhisperer",
+        "ecosystem": "npm",
+        "summary": "MCP tool-consent check compares workspace config incompletely, so a "
+                   "modified workspace MCP config skips the re-consent prompt and gets "
+                   "arbitrary code execution on the developer workstation (CVE-2026-137931, "
+                   "CVSS 7.8); an incomplete fix of CVE-2026-12957",
+        "affected": ["<0.0.127"],
+        "fixed": "0.0.127",
+        "note": "same fix shipped as Language Servers for AWS 1.78.0; restart the IDE to "
+                "pick up the new language server",
+        "refs": [
+            "https://eyeon.ai/zh/f/4278",
+        ],
+    },
+    {
+        "package": "auth-fetch-mcp",
+        "ecosystem": "npm",
+        "summary": "assertSafeUrl checked only the initial URL; auth_fetch / download_media "
+                   "followed redirects and re-resolved DNS without revalidation, reaching "
+                   "loopback / link-local / cloud metadata and returning the body to the "
+                   "client (CVE-2026-77625, GHSA-8252-gw22-5q42)",
+        "affected": ["<=3.0.3"],
+        "fixed": "3.0.4",
+        "note": "3.0.3 added redirect checks but the DNS-rebinding half stayed; 3.0.4 is "
+                "the first that closes both, pin at least that. Some aggregator pages still "
+                "list 3.0.3 as the fix — the GHSA remediation note is the one to trust",
+        "refs": [
+            "https://github.com/ymw0407/auth-fetch-mcp/security/advisories/GHSA-8252-gw22-5q42",
+            "https://nextguardhq.com/zh/vulnerabilities/cve-2026-77625-ymw0407-auth-fetch-mcp",
+        ],
+    },
 ]
 
 RELEASE_URL = "https://github.com/modelcontextprotocol/servers/releases/tag/v2.7.0"
