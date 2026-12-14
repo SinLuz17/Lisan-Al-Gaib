@@ -70,6 +70,18 @@ class ProfileTests(unittest.TestCase):
     def test_canonical_order(self):
         self.assertEqual(all_keys(), ("openai", "azure", "anthropic", "gemini"))
 
+    def test_openai_responses_silent_strict_fallback_note(self):
+        # Responses silently drops to non-strict when strict is omitted and the
+        # schema cannot be normalized; the profile must tell users to set strict
+        # explicitly and read it back. Not a keyword drop, so it lives in notes.
+        notes = " ".join(PROFILES["openai"].notes)
+        self.assertIn("strict:true", notes)
+        self.assertIn("strict:false", notes)
+        urls = [u for _, u in PROFILES["openai"].sources]
+        self.assertTrue(any("gaos6e.github.io" in u for u in urls))
+        # azure shares the base sources but must not inherit a Responses-only note.
+        self.assertNotIn("strict:false", " ".join(PROFILES["azure"].notes))
+
 
 class RefTests(unittest.TestCase):
     def test_ref_is_inlined_for_gemini(self):
