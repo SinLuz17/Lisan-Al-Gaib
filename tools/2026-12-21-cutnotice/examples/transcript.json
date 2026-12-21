@@ -1,0 +1,40 @@
+{
+  "agent_tools": ["grep"],
+  "events": [
+    {
+      "kind": "tool_result",
+      "id": "r1",
+      "tool": "exec",
+      "truncated": true,
+      "full_lines": 2000,
+      "shown_lines": 50,
+      "claimed_missing_lines": 1,
+      "notice": "1 lines output",
+      "kept": "head",
+      "advises_rerun": true,
+      "narrowable": false,
+      "refs": [
+        "https://hermes-agent-lab.com/zh/blog/hermes-unread-tool-round-pressure-pass"
+      ]
+    },
+    {
+      "kind": "tool_result",
+      "id": "r2",
+      "tool": "read",
+      "truncated": true,
+      "notice": "truncated",
+      "full_lines": 312,
+      "shown_lines": 50,
+      "recovery_path": "file:///brain/steps/9/output.txt",
+      "refs": [
+        "https://github.com/can1357/oh-my-pi/issues/22175"
+      ]
+    },
+    {
+      "kind": "summary",
+      "id": "h1",
+      "text": "The log had 50 errors; here is the summary.",
+      "refs": ["r1", "r2"]
+    }
+  ]
+}
